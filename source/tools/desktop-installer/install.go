@@ -249,11 +249,17 @@ func inspect(r remoteRunner, in vehicleInput, gatewayCheck func(string, string) 
 	if touchCoding.Match(coding) {
 		result.Touch = "Touch coded for factory CarPlay. Tap behavior in the gauge menus needs a parked check."
 	}
-	if _, err := usableIP(in.Gateway); err != nil || (in.Gateway == in.Head && !in.WiFi) {
-		result.Result = "Enter separate head unit and diagnostic gateway ENET addresses."
-		return result
+	if in.Gateway != "" {
+		if _, err := usableIP(in.Gateway); err != nil || (in.Gateway == in.Head && !in.WiFi) {
+			result.Result = "Enter separate head unit and diagnostic gateway ENET addresses."
+			return result
+		}
+		if isStandardHeadPair(in.Gateway, in.Head) {
+			result.Result = "169.254.199.99 and 169.254.199.119 are both the head unit. Enter the car's diagnostic gateway, or leave the gateway blank."
+			return result
+		}
 	}
-	if !in.WiFi {
+	if in.Gateway != "" && !in.WiFi {
 		hu, err := gatewayCheck(in.Local, in.Gateway)
 		result.gatewayUnavailable = err != nil
 		if err == nil && hu != "" && hu != in.Head && !in.Split && !isStandardHeadPair(hu, in.Head) {
@@ -455,8 +461,12 @@ func installReplacing(r remoteRunner, gateway string, screen panel, recoverLock,
 	if len(selection) == 0 {
 		selection = apps
 	}
-	if _, err := usableIP(gateway); err != nil {
-		return "", err
+	gatewaySetting := automaticGateway
+	if gateway != "" {
+		if _, err := usableIP(gateway); err != nil {
+			return "", err
+		}
+		gatewaySetting = gateway
 	}
 	if !screen.supported() {
 		return "", errors.New("no supported display layout was selected")
@@ -528,7 +538,7 @@ func installReplacing(r remoteRunner, gateway string, screen panel, recoverLock,
 		if err != nil {
 			return tx, err
 		}
-		filesData := map[string][]byte{"gateway-ip.txt": []byte(gateway + "\n")}
+		filesData := map[string][]byte{"gateway-ip.txt": []byte(gatewaySetting + "\n")}
 		executables := app.executables()
 		expected := append([]string{app.name + ".manifest", app.name + ".xml", "lib" + app.name + ".so"}, executables...)
 		if app.name == "ID6LibraryLab" {

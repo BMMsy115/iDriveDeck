@@ -144,8 +144,10 @@ func perform(in request) outcome {
 		}
 	}
 	in.normalizeAddresses()
-	if _, err := usableIP(in.Gateway); err != nil {
-		return fail(err)
+	if in.Gateway != "" {
+		if _, err := usableIP(in.Gateway); err != nil {
+			return fail(err)
+		}
 	}
 	var target endpoint
 	if in.Head == "" {
@@ -158,6 +160,12 @@ func perform(in request) outcome {
 			return fail(err)
 		}
 		target = endpoint{Head: in.Head, Gateway: in.Gateway, Local: in.Local}
+	}
+	if target.Gateway == "" && !in.WiFi && !in.EntryNav {
+		// A typed head-unit address used to skip gateway discovery.
+		if found, err := discover(); err == nil {
+			target.Gateway = soleGateway(found, target.Local)
+		}
 	}
 	settings := vehicleInput{Head: target.Head, Gateway: target.Gateway, Local: target.Local,
 		Fingerprint: in.Fingerprint, WiFi: in.WiFi, Version: strings.TrimSpace(in.Version),
@@ -239,7 +247,7 @@ func perform(in request) outcome {
 		if in.Fullscreen && result.pair != profiles["NBTevo_N18032I"] {
 			result.Result += " Full-screen rendering is pending validation on this firmware."
 		}
-		return outcome{State: "checked", Message: fmt.Sprintf("%s (%s). Gateway: %s. Selected connectors are available.\n%s", result.Version, result.Display, target.Gateway, result.Result)}
+		return outcome{State: "checked", Message: fmt.Sprintf("%s (%s). Gateway: %s. Selected connectors are available.\n%s", result.Version, result.Display, gatewayLabel(target.Gateway), result.Result)}
 	}
 	backup, err := installReplacing(runner, target.Gateway, result.screen, false, true, selection...)
 	if err != nil {
@@ -263,7 +271,31 @@ func perform(in request) outcome {
 func (in *request) normalizeAddresses() {
 	in.Head = strings.TrimSpace(in.Head)
 	in.Gateway = strings.TrimSpace(in.Gateway)
-	if in.Gateway == "" {
-		in.Gateway = "169.254.21.3"
+}
+
+// An empty gateway means automatic: the installed apps try the reference
+// address and then look for the car's gateway from the head unit.
+const automaticGateway = "auto"
+
+func gatewayLabel(gateway string) string {
+	if gateway == "" {
+		return "automatic (found by the head unit)"
 	}
+	return gateway
+}
+
+// soleGateway returns the only diagnostic gateway that answered discovery,
+// on the chosen adapter when one is known.
+func soleGateway(found []endpoint, local string) string {
+	gateway := ""
+	for _, candidate := range found {
+		if local != "" && candidate.Local != local {
+			continue
+		}
+		if gateway != "" && candidate.Gateway != gateway {
+			return ""
+		}
+		gateway = candidate.Gateway
+	}
+	return gateway
 }
