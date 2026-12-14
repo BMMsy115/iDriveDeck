@@ -101,9 +101,11 @@ def shift_app():
 
     speed=ET.SubElement(states,"hmiState",id="102",parentId="100",text="Speed")
     items=ET.SubElement(speed,"components")
-    ET.SubElement(items,"label",id="310",model="58")
+    # The shift-light list above takes 301 and up, one id per target. Keep this page clear of it:
+    # a component id used twice in one app restarts iDrive when the list opens.
+    ET.SubElement(items,"label",id="330",model="58")
     for i,unit in enumerate(SPEED_UNITS):
-        button(items,311+i,46+i,unit)
+        button(items,331+i,46+i,unit)
 
     save(doc,f"{name}.xml")
     art.save_assets(ROOT/f"{name}_ALL_Images.zip",ROOT.parent/"src"/"plugins"/"shift_assets.h")

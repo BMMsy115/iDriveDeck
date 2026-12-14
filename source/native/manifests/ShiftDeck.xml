@@ -251,9 +251,9 @@
       </hmiState>
       <hmiState id="102" parentId="100" text="Speed">
         <components>
-          <label id="310" model="58" />
-          <button id="311" action="46" text="MPH" />
-          <button id="312" action="47" text="km/h" />
+          <label id="330" model="58" />
+          <button id="331" action="46" text="MPH" />
+          <button id="332" action="47" text="km/h" />
         </components>
       </hmiState>
     </hmiStates>
