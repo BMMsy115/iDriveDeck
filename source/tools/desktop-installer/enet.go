@@ -58,7 +58,7 @@ func onLinkLocal(host netip.Addr, requested string, addrs []net.Addr) (string, e
 		if requested != "" && requested != localAddress {
 			continue
 		}
-		if _, err := usableIP(localAddress); err == nil {
+		if _, err := peerIP(localAddress); err == nil {
 			return localAddress, nil
 		}
 	}
@@ -73,7 +73,7 @@ func discover() ([]endpoint, error) {
 	locals := map[string]bool{}
 	for _, addr := range addrs {
 		if prefix, e := netip.ParsePrefix(addr.String()); e == nil {
-			if ip, e := usableIP(prefix.Addr().String()); e == nil && ip.IsLinkLocalUnicast() {
+			if ip, e := peerIP(prefix.Addr().String()); e == nil && ip.IsLinkLocalUnicast() {
 				locals[ip.String()] = true
 			}
 		}
@@ -176,7 +176,7 @@ func enetDial(local, host, port string, limit time.Duration) (net.Conn, error) {
 	}
 	d := net.Dialer{Timeout: limit}
 	if local != "" {
-		if _, err := usableIP(local); err != nil {
+		if _, err := peerIP(local); err != nil {
 			return nil, err
 		}
 		d.LocalAddr = &net.TCPAddr{IP: net.ParseIP(local)}
@@ -186,7 +186,8 @@ func enetDial(local, host, port string, limit time.Duration) (net.Conn, error) {
 		return nil, err
 	}
 	// Restrict the local end of legacy SSH and diagnostics to private adapters.
-	if _, err := usableIP(c.LocalAddr().(*net.TCPAddr).IP.String()); err != nil {
+	// The computer's own adapter may sit on the 169.254.0.x or 169.254.255.x edge.
+	if _, err := peerIP(c.LocalAddr().(*net.TCPAddr).IP.String()); err != nil {
 		c.Close()
 		return nil, err
 	}
