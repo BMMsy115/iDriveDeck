@@ -38,6 +38,7 @@ type inspection struct {
 	gatewayUnavailable                           bool
 	Version, Result, Fingerprint, Display, Touch string
 	Ready, CanRecover                            bool
+	androidAuto                                  bool
 	screen                                       panel
 	pair                                         frameworkPair
 }
@@ -272,9 +273,19 @@ func inspect(r remoteRunner, in vehicleInput, gatewayCheck func(string, string) 
 	if result.gatewayUnavailable {
 		result.Result += " The gateway did not answer. Apps that use ENET diagnostics need a reachable gateway."
 	}
+	if _, err := r.run(androidAutoProbe, nil, 128); err == nil {
+		result.androidAuto = true
+		result.Result += " " + androidAutoNotice
+	}
 	result.Ready = true
 	return result
 }
+
+// The gauge workers look for native Android Auto at these paths and then use
+// HSFZ only (gauge_coexistence.h). Report it so blank gauges have a stated cause.
+const androidAutoProbe = "test -e /opt/aa/nbt-aad || test -e /opt/hmi/ID5/data/ro/Plugins/NbtAad/NbtAad.manifest || test -e /var/opt/hmi/data/ID5/Plugins/NbtAad/NbtAad.manifest"
+
+const androidAutoNotice = "Android Auto (NBT-AAD) is installed. BoostDeck, ShiftDeck, LaunchDeck, WarmDeck, SportDeck and DPFDeck then read through the Ethernet gateway only. Without an active ENET link on the OBD port they show no data."
 
 func digest(b []byte) string { sum := sha256.Sum256(b); return hex.EncodeToString(sum[:]) }
 

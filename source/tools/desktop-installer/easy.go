@@ -257,6 +257,9 @@ func perform(in request) outcome {
 	if result.gatewayUnavailable {
 		message += "\nThe gateway did not answer. Apps that use ENET diagnostics need a reachable gateway."
 	}
+	if result.androidAuto {
+		message += "\n" + androidAutoNotice
+	}
 	return outcome{State: "installed", Message: message}
 }
 

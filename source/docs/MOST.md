@@ -18,6 +18,7 @@ Bootmod3 (`bootmod3-qnx`) and xDrive (`xdrive-control-qnx`) stay on HSFZ. They w
 - A loop worker (BoostDeck, ShiftDeck) switches after 5 failed HSFZ connects in a row. A one-shot worker (MHD Maps, engine codes) switches after 1.
 - With no `--host`, a worker goes straight to MOST. The plugins always pass the gateway address, so on a car the switch follows failed connects.
 - Once HSFZ has connected in a process, that process never switches to MOST.
+- When native Android Auto (NBT-AAD) is installed, BoostDeck, ShiftDeck, LaunchDeck, WarmDeck, SportDeck and DPFDeck stay on HSFZ and never switch to MOST. They look for `/opt/aa/nbt-aad` or an `NbtAad` plugin manifest at start. On cars where the gateway only answers with an active ENET link on the OBD port, these gauges then show no data without one. The desktop installer reports this in its compatibility check. See issue #146.
 - A failed MOST open is closed. A loop worker goes back to HSFZ and tries MOST again after 30 s. For a one-shot worker the failure is final.
 - Once on MOST, a worker stays there until it is restarted. If the tunnel drops, a loop worker exits and the plugin starts a new one.
 

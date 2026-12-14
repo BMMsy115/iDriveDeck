@@ -293,6 +293,7 @@ func TestStagedOnlyLockRecoveryInstallsAllApps(t *testing.T) {
 }
 
 type compatibilityFixture struct {
+	androidAuto bool
 	identifyOnly
 	app, core      []byte
 	display, layer string
@@ -318,6 +319,12 @@ func (r compatibilityFixture) run(cmd string, _ []byte, _ int) ([]byte, error) {
 	}
 	if strings.HasPrefix(cmd, "test -d "+root) {
 		return nil, nil
+	}
+	if cmd == androidAutoProbe {
+		if r.androidAuto {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("Process exited with status 1")
 	}
 	r.t.Fatalf("unexpected check: %s", cmd)
 	return nil, nil
